@@ -92,7 +92,7 @@ code, pre, .mono {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 12px; border-radius: 10px; cursor: pointer;
   color: var(--muted); font-weight: 600; font-size: .92rem;
-  border: 1px solid transparent; transition: .15s;
+  border: 1px solid transparent; transition: .15s; text-decoration: none;
 }
 .nav-item:hover { background: var(--panel2); color: var(--text); }
 .nav-item.active { background: var(--panel2); color: var(--text); border-color: var(--accent); }
@@ -2021,14 +2021,13 @@ CURRICULUM.splice(CURRICULUM.findIndex(function(l){return l.id==='capstone';}), 
     var nav = document.getElementById('nav');
     nav.innerHTML = '';
     CURRICULUM.forEach(function (l, idx) {
-      var item = document.createElement('button');
-      item.type='button';
+      var item = document.createElement('a');
+      item.href = '#' + l.id;
       item.className = 'nav-item';
       item.dataset.id = l.id;
       item.innerHTML = '<span class="check">' + (progress.done[l.id] ? '✓' : '') + '</span>' +
         '<span class="num">' + (idx + 1) + '</span><span>' + esc(l.nav) + '</span>';
       item.addEventListener('click', function () {
-        openLesson(l.id);
         document.getElementById('sidebar').classList.remove('open');
       });
       nav.appendChild(item);
@@ -2085,10 +2084,10 @@ CURRICULUM.splice(CURRICULUM.findIndex(function(l){return l.id==='capstone';}), 
     buildExercises(lesson);
 
     document.getElementById('prev-btn').addEventListener('click', function () {
-      if (idx > 0) openLesson(CURRICULUM[idx - 1].id);
+      if (idx > 0) window.location.hash = CURRICULUM[idx - 1].id;
     });
     document.getElementById('next-btn').addEventListener('click', function () {
-      if (idx < CURRICULUM.length - 1) openLesson(CURRICULUM[idx + 1].id);
+      if (idx < CURRICULUM.length - 1) window.location.hash = CURRICULUM[idx + 1].id;
     });
 
     document.querySelectorAll('.nav-item').forEach(function (n) {
@@ -2207,8 +2206,46 @@ CURRICULUM.splice(CURRICULUM.findIndex(function(l){return l.id==='capstone';}), 
     document.getElementById('sidebar').classList.toggle('open');
   });
 
+  function routeFromHash() {
+    var id = decodeURIComponent(window.location.hash.slice(1));
+    var codelab = document.getElementById('codelab');
+    if (id === 'lab') {
+      currentLesson = null;
+      document.getElementById('hero').style.display = 'none';
+      document.getElementById('lesson').style.display = 'none';
+      document.getElementById('lab').hidden = false;
+      codelab.hidden = true;
+      document.getElementById('sidebar').classList.remove('open');
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (id === 'codelab') {
+      currentLesson = null;
+      document.getElementById('hero').style.display = 'none';
+      document.getElementById('lesson').style.display = 'none';
+      document.getElementById('lab').hidden = true;
+      codelab.hidden = false;
+      document.getElementById('sidebar').classList.remove('open');
+      window.scrollTo(0, 0);
+      return;
+    }
+    var match = CURRICULUM.some(function (lesson) { return lesson.id === id; });
+    if (match) {
+      codelab.hidden = true;
+      openLesson(id);
+      return;
+    }
+    currentLesson = null;
+    document.getElementById('lab').hidden = true;
+    codelab.hidden = true;
+    document.getElementById('lesson').style.display = 'none';
+    document.getElementById('hero').style.display = 'block';
+  }
+
   buildNav();
   refreshProgressUI();
+  window.addEventListener('hashchange', routeFromHash);
+  routeFromHash();
 })();
 
 </script>
@@ -2484,18 +2521,8 @@ CURRICULUM.splice(CURRICULUM.findIndex(function(l){return l.id==='capstone';}), 
     window.addEventListener('resize', thDraw);
   }
 
-  document.getElementById('lab-link').onclick = function () {
-    document.getElementById('hero').style.display = 'none';
-    document.getElementById('lesson').style.display = 'none';
-    lab.hidden = false;
-    window.scrollTo(0, 0);
-    regDraw(); kmDraw(); thDraw();
-  };
-  document.getElementById('home-link').onclick = function () {
-    lab.hidden = true;
-    document.getElementById('lesson').style.display = 'none';
-    document.getElementById('hero').style.display = 'block';
-  };
+  document.getElementById('lab-link').onclick = function () { location.hash = 'lab'; };
+  document.getElementById('home-link').onclick = function () { location.hash = ''; };
   document.getElementById('start-btn').onclick = function () { document.querySelector('.nav-item').click(); };
 })();
 
@@ -2517,7 +2544,7 @@ CURRICULUM.splice(CURRICULUM.findIndex(function(l){return l.id==='capstone';}), 
     lab.hidden = which !== 'lab';
     codelab.hidden = which !== 'codelab';
   }
-  document.getElementById('codelab-link').addEventListener('click', function () { showOnly('codelab'); });
+  document.getElementById('codelab-link').addEventListener('click', function () { location.hash = 'codelab'; });
   document.getElementById('lab-link').addEventListener('click', function () { codelab.hidden = true; });
   document.getElementById('home-link').addEventListener('click', function () { codelab.hidden = true; });
   document.getElementById('start-btn').addEventListener('click', function () { codelab.hidden = true; });
